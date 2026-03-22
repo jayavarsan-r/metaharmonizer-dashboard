@@ -1,347 +1,222 @@
-# MetaHarmonizer - Biomedical Data Harmonization Dashboard
+# MetaHarmonizer Dashboard
 
-A professional-grade data curation and harmonization dashboard for mapping biomedical datasets to standard medical ontologies. Built with Next.js, React, and modern TypeScript.
+**GSoC 2026 — cBioPortal for Cancer Genomics**  
+Curator dashboard prototype for automated clinical metadata harmonization.
 
-## Overview
+🔗 **Live Demo:** [https://v0-meta-harmonizer-dashboard.vercel.app](https://v0-meta-harmonizer-dashboard.vercel.app)
 
-MetaHarmonizer is a curator-focused workflow tool designed to streamline the process of harmonizing biomedical data. It provides an intuitive interface for reviewing, approving, and exporting standardized data mappings with quality metrics and confidence scoring.
+---
 
-### Key Use Cases
+## What This Is
 
-- **Clinical Data Mapping**: Map hospital data to cBioPortal-compatible schemas
-- **Research Data Curation**: Harmonize multi-study datasets to common ontologies
-- **Quality Assurance**: Review mapping confidence scores and staged curation workflows
-- **Data Integration**: Export harmonized data for downstream analysis platforms
+cBioPortal hosts hundreds of cancer genomics studies where clinical metadata is collected from different institutions. The same concept often appears under dozens of different column names:
+
+```
+AGE, AGE_AT_DIAGNOSIS, DIAGNOSIS_AGE        →  age_at_diagnosis
+RAD, XRT, Radiation                          →  radiation_therapy
+STAGE, AJCC_STAGE, TUMOR_STAGE               →  tumor_stage
+```
+
+The [MetaHarmonizer](https://github.com/cBioPortal/metaharmonizer) pipeline automatically maps these columns to a standard schema using dictionary matching, ontology lookup (NCIT/UMLS), and sentence-transformer semantic embeddings. However, curators still need a UI to review, edit, and approve mappings before data is loaded into cBioPortal.
+
+**This repository is that UI.**
+
+It is a working prototype built as pre-proposal work for the GSoC 2026 project:  
+*Automated Clinical Metadata Harmonization Dashboard for cBioPortal.*
+
+---
 
 ## Features
 
-### 🎯 Core Workflow
+### Upload & Run
+- Upload CSV / TSV metadata files
+- Select harmonization mode — Auto (fast) or Manual (guided)
+- Trigger harmonization run with progress feedback
 
-1. **Upload & Harmonization**
-   - Upload CSV/TSV files with biomedical data
-   - Choose between auto (fast) and manual (guided) harmonization modes
-   - Automatic column mapping to standard medical ontologies
+### Mapping Review Table
+- 8-column table: original column, suggested field, confidence score, stage, method, status, edit, approve
+- Confidence badges — color-coded Red / Yellow / Green (0–60 / 60–80 / 80–100%)
+- Stage indicators — Stage 1 (exact match) through Stage 4 (LLM fallback)
+- Filters: confidence range slider, stage selector, unmatched-only toggle
+- One-click approve / reject per row
 
-2. **Mapping Review & Curation**
-   - Interactive table with 8 columns of detailed mapping information
-   - Advanced filtering (confidence range, stage, unmatched-only)
-   - Inline editing with dropdown suggestions
-   - One-click approval workflow
+### Edit Modal
+- Schema field search with autocomplete
+- Dropdown suggestions with per-suggestion confidence scores
+- Ontology hint text (NCIT / UMLS terms)
+- Manual field override for custom mappings
 
-3. **Edit Modal with Guidance**
-   - Schema field search with autocomplete
-   - Dropdown suggestions with confidence scores
-   - Ontology hint text (NCIT/UMLS terms)
-   - Manual field override for custom mappings
-   - Custom rule creation for future harmonizations
+### Quality Dashboard
+- Confidence score distribution histogram
+- Stage breakdown chart (Stage 1–4 + unmatched)
+- Summary cards: total fields, match rate, average confidence
+- Unmatched fields list
 
-4. **Quality Analytics**
-   - Confidence score distribution histogram
-   - Stage breakdown visualization
-   - Unmatched fields analysis
-   - Run metadata tracking
+### Export
+- Download harmonized CSV
+- Download full mapping report (original → suggested, confidence, stage, method)
+- Mock cBioPortal loader dispatch
 
-5. **Export & Integration**
-   - Download harmonized CSV
-   - Export mapping report with full details
-   - Mock cBioPortal loader integration
+### Run History
+- Full list of previous runs with metadata
+- Per-run statistics and stage breakdown
+- Run deletion
 
-6. **Run History**
-   - Complete run tracking with metadata
-   - Previous run review and comparison
-   - Run deletion capability
+---
 
-## Technology Stack
+## Pipeline Stages (simulated in this MVP)
 
-### Frontend
-- **Next.js 16** - React framework with App Router
-- **React 19** - UI library with latest features
-- **TypeScript** - Type-safe development
-- **Tailwind CSS v4** - Utility-first styling
-- **shadcn/ui** - High-quality component library
-- **Recharts** - Data visualization
-- **Sonner** - Toast notifications
-- **Lucide React** - Icon library
+| Stage | Method | Description |
+|-------|--------|-------------|
+| Stage 1 | Exact / Fuzzy / Alias | Dictionary-based string matching |
+| Stage 2 | Ontology | NCIT / UMLS lookup |
+| Stage 3 | Semantic | Sentence-transformer (SBERT) similarity |
+| Stage 4 | LLM Fallback | Low-confidence fields sent to language model |
 
-### Architecture
-- **Mock API** - All endpoints return realistic mock data (no real backend required)
-- **React Context** - State management
-- **Client-side Storage** - Mock data persistence
-- **Responsive Design** - Desktop-optimized (mobile-friendly)
+Each mapping row stores: `original_column`, `suggested_field`, `confidence`, `stage`, `method`, `approved`.
+
+---
+
+## Tech Stack
+
+| Layer | Technology |
+|-------|-----------|
+| Frontend | Next.js 15, React 19, TypeScript |
+| Styling | Tailwind CSS v4, shadcn/ui |
+| Charts | Recharts |
+| Icons | Lucide React |
+| Backend | Mock API (no real backend required) |
+| Storage | Client-side state (SQLite planned for full implementation) |
+
+---
 
 ## Project Structure
 
 ```
-/vercel/share/v0-project/
 ├── app/
-│   ├── layout.tsx                 # Root layout with toaster
-│   ├── globals.css                # Clinical blue/gray theme
-│   ├── page.tsx                   # Home/dashboard landing
-│   ├── upload/
-│   │   └── page.tsx               # Upload & harmonization page
-│   ├── review/
-│   │   └── page.tsx               # Mapping review page
-│   ├── dashboard/
-│   │   └── page.tsx               # Quality metrics dashboard
-│   ├── export/
-│   │   └── page.tsx               # Export options page
-│   └── history/
-│       └── page.tsx               # Run history page
+│   ├── page.tsx              # Home / landing
+│   ├── upload/page.tsx       # Upload & run trigger
+│   ├── review/page.tsx       # Mapping review table
+│   ├── dashboard/page.tsx    # Quality metrics dashboard
+│   ├── export/page.tsx       # Export options
+│   └── history/page.tsx      # Run history
 │
 ├── components/
-│   ├── app-layout.tsx             # Sidebar navigation layout
-│   ├── mapping-table.tsx          # Main review table (8 columns, filters)
-│   ├── edit-mapping-modal.tsx     # Mapping editor with suggestions
-│   ├── quality-dashboard.tsx      # Analytics charts & metrics
-│   └── ui/                        # shadcn/ui components
+│   ├── app-layout.tsx        # Sidebar navigation
+│   ├── mapping-table.tsx     # Main review table with filters
+│   ├── edit-mapping-modal.tsx # Edit modal with suggestions
+│   └── quality-dashboard.tsx # Charts and metrics
 │
-├── lib/
-│   ├── types.ts                   # TypeScript type definitions
-│   ├── mock-data.ts               # Mock API data & current run
-│   └── utils.ts                   # Utility functions
-│
-├── public/                        # Static assets
-├── package.json                   # Dependencies
-├── tsconfig.json                  # TypeScript config
-├── tailwind.config.ts             # Tailwind configuration
-└── README.md                      # This file
+└── lib/
+    ├── types.ts              # TypeScript interfaces
+    ├── mock-data.ts          # Mock API responses
+    └── utils.ts              # Utility functions
 ```
 
-## Getting Started
+---
 
-### Prerequisites
-- Node.js 18+ (LTS recommended)
-- pnpm (package manager)
-
-### Installation
+## Running Locally
 
 ```bash
-# Clone the repository
-git clone <repository-url>
-cd gsoc
+# Clone
+git clone https://github.com/jayavarsan-r/metaharmonizer-dashboard.git
+cd metaharmonizer-dashboard
 
 # Install dependencies
-pnpm install
+npm install
 
-# Start development server
-pnpm dev
+# Start dev server
+npm run dev
 ```
 
-The app will be available at `http://localhost:3000`
+Open [http://localhost:3000](http://localhost:3000)
 
-## Data Models
-
-### Mapping Object
-Represents a single column mapping from original to harmonized field:
-
-```typescript
-interface Mapping {
-  id: string                           // Unique mapping ID
-  originalColumn: string               // Source column name
-  suggestedField: string               // Standard field name
-  confidenceScore: number              // 0.0-1.0 confidence
-  stage: 'stage1' | 'stage2' | 'stage3' | 'stage4'  // Curation stage
-  method: 'exact' | 'fuzzy' | 'ontology' | 'semantic' | 'llm'
-  isApproved: boolean                  // Curator approval status
-  suggestions: Array<{ field: string, score: number }>
-  ontologyHints: string                // Related ontology terms
-}
-```
-
-### HarmonizationRun Object
-Represents a complete harmonization session:
-
-```typescript
-interface HarmonizationRun {
-  runId: string                        // Unique run identifier
-  filename: string                     // Original file name
-  mode: 'auto' | 'manual'              // Harmonization mode
-  timestamp: string                    // ISO 8601 timestamp
-  totalFields: number                  // Total columns processed
-  matchedFields: number                // Successfully mapped columns
-  unmatchedFields: number              // Unmapped columns
-  avgConfidence: number                // Average confidence 0.0-1.0
-  stageBreakdown: {
-    stage1: number
-    stage2: number
-    stage3: number
-    stage4: number
-    unmatched: number
-  }
-  mappings: Mapping[]                  // All mappings for this run
-}
-```
+---
 
 ## Mock API Endpoints
 
-All endpoints return realistic mock data. No real backend is required.
+All endpoints return realistic mock data. No real backend is required to run this prototype.
 
 | Endpoint | Method | Purpose |
 |----------|--------|---------|
 | `/api/upload` | POST | Accept file, return run metadata |
-| `/api/harmonize` | POST | Process file with mode, return mappings |
+| `/api/harmonize` | POST | Process file, return mappings |
 | `/api/results/:runId` | GET | Get all mappings for a run |
 | `/api/mappings/:id/edit` | POST | Update a mapping |
 | `/api/mappings/:id/approve` | POST | Toggle approval status |
 | `/api/stats/:runId` | GET | Get run statistics |
 | `/api/export/:runId` | POST | Export CSV or mapping report |
-| `/api/cbioporter/:runId` | POST | Mock send to cBioPortal |
-| `/api/history` | GET | Get list of all runs |
+| `/api/cbioportal/:runId` | POST | Mock send to cBioPortal loader |
+| `/api/history` | GET | List all previous runs |
 | `/api/history/:runId` | DELETE | Delete a run |
 
-## Feature Details
+---
 
-### Mapping Table Columns
+## Architecture
 
-1. **Original Column** - Source data column name
-2. **Suggested Field** - Standard ontology field mapping
-3. **Confidence Score** - Color-coded 0-100% with visual badges
-   - Red: 0-60% (low confidence)
-   - Yellow: 60-80% (medium confidence)
-   - Green: 80-100% (high confidence)
-4. **Stage** - Curation stage (1-4)
-   - Stage1: Exact string matching
-   - Stage2: Fuzzy string matching
-   - Stage3: Semantic/ontology matching
-   - Stage4: LLM-assisted matching
-5. **Method** - Matching technique used
-6. **Edit** - Button to open edit modal
-7. **Approve** - Toggle approval checkbox
-8. **Actions** - Additional operations
+This MVP demonstrates the intended architecture for the full GSoC implementation:
 
-### Filtering & Sorting
-
-- **Confidence Range** - Slider to filter by confidence score (0-100%)
-- **Stage Filter** - Select specific stage(s)
-- **Unmatched Only** - Toggle to show only unmapped fields
-- **Column Sorting** - Click headers to sort by any column
-
-### Quality Dashboard Metrics
-
-- **Total Fields** - Number of columns processed
-- **Matched %** - Percentage of successfully mapped columns
-- **Average Confidence** - Mean confidence score
-- **Confidence Histogram** - Distribution of confidence scores
-- **Stage Distribution** - Breakdown of mappings by stage
-- **Unmatched Fields** - List of unmapped columns needing attention
-
-### Export Formats
-
-1. **Harmonized CSV**
-   - Contains original columns mapped to standard fields
-   - Includes confidence scores
-   - Ready for downstream analysis
-
-2. **Mapping Report**
-   - Detailed text report of all mappings
-   - Shows original → suggested field mapping
-   - Includes confidence, stage, and method for each mapping
-
-3. **cBioPortal Loader** (Mock)
-   - Simulates uploading to cBioPortal
-   - Shows success notification
-   - In production, would integrate with real cBioPortal API
-
-## Color Theme
-
-Professional clinical/scientific aesthetic with blue/gray color scheme:
-
-- **Primary Blue** - `oklch(0.56 0.15 250)` - Main actions and highlights
-- **Neutral Grays** - Light to dark backgrounds and text
-- **Accent Red/Orange** - `oklch(0.55 0.2 25)` - Confidence warnings
-- **Success Green** - High confidence indicators
-- **Semantic Colors** - Intuitive status indicators
-
-## Development Guide
-
-### Adding a New Feature
-
-1. **Define Types** - Add TypeScript interfaces to `lib/types.ts`
-2. **Create Mock Data** - Add sample data to `lib/mock-data.ts`
-3. **Build Component** - Create React component in `components/`
-4. **Integrate** - Wire up in appropriate page
-5. **Test** - Verify with mock data and UI interactions
-
-### Debugging
-
-Use console logging with `[v0]` prefix for debugging:
-
-```typescript
-console.log("[v0] Mapping data:", mappings);
-console.log("[v0] Filter applied:", filters);
+```
+React Dashboard (Next.js)
+        │
+        │  REST / SSE
+        ▼
+FastAPI Backend               ← To be built during GSoC
+        │
+        │  Python import (read-only)
+        ▼
+SchemaMapEngine               ← Existing MetaHarmonizer engine (untouched)
+        │
+   Stage 1 → Stage 2 → Stage 3 → Stage 4
+        │
+        ▼
+SQLite via SQLModel ORM       ← Run + Mapping persistence
+        │
+        ▼
+Export → cBioPortal Loader
 ```
 
-### Styling Guidelines
+The core MetaHarmonizer engine is **never modified** — the dashboard wraps it through a FastAPI service layer only.
 
-- Use Tailwind CSS utility classes
-- Reference CSS custom properties for theme colors
-- Follow responsive mobile-first approach
-- Use shadcn/ui components for consistency
+---
 
-## Deployment
+## Evaluation Results That Motivated This Build
 
-### Vercel (Recommended)
+Before building this MVP, the MetaHarmonizer pipeline was run on the sample metadata in `data/schema/metadata_samples/new_meta.csv`:
 
-```bash
-# Push to GitHub
-git push origin main
+| Metric | Result |
+|--------|--------|
+| Total columns | 141 |
+| Stage 3 matches | 124 (87.9%) |
+| Stage 2 matches | 7 (5.0%) |
+| Stage 1 matches | 4 (2.8%) |
+| Invalid / unresolved | 6 (4.3%) |
+| Average confidence | 0.36 / 1.0 |
+| Execution time | ~4 minutes |
 
-# Deploy via Vercel dashboard
-# Or use Vercel CLI:
-vercel deploy
-```
+With 87.9% of fields requiring semantic matching and an average confidence of 0.36, manual review is unavoidable for reliable harmonization. This dashboard is the tool that makes that review practical at scale.
 
-### Docker
+---
 
-```bash
-# Build image
-docker build -t metaharmonizer .
+## What Comes Next (Full GSoC Implementation)
 
-# Run container
-docker run -p 3000:3000 metaharmonizer
-```
+- [ ] FastAPI backend replacing mock API
+- [ ] Live SchemaMapEngine integration via `asyncio.run_in_executor`
+- [ ] SQLite persistence (Run + Mapping tables via SQLModel)
+- [ ] Server-Sent Events for real-time pipeline progress
+- [ ] PostgreSQL support for multi-user deployments
+- [ ] Token-based authentication and role-based permissions
+- [ ] Active learning feedback loop from curator overrides
+- [ ] Docker Compose for one-command local setup
+- [ ] Integration with `meta_import.py` cBioPortal loader
 
-### Environment Variables
+---
 
-Currently, no environment variables are required (all data is mock). For production integration:
+## Author
 
-- `NEXT_PUBLIC_API_URL` - Backend API base URL
-- `API_KEY` - Authentication token
-- `DATABASE_URL` - Database connection string
+**Jayavarsan R**  
+B.Tech Computer Science — Vels University (3rd Year, graduating May 2027)  
+GSoC 2026 Applicant — cBioPortal for Cancer Genomics  
 
-## Performance Considerations
-
-- **Table Optimization** - Virtual scrolling for large datasets (1000+ rows)
-- **Chart Rendering** - Recharts handles 1000+ data points efficiently
-- **Search Performance** - Debounced search on schema dictionary
-- **State Management** - React Context is sufficient for current scale
-
-For larger datasets (10,000+ mappings), consider:
-- Server-side pagination
-- Database-backed filtering
-- Virtual list rendering
-- Caching strategies
-
-## Known Limitations
-
-- Mock API returns data instantly (no network latency simulation)
-- Data persistence uses local state (not persisted across page reloads)
-- No real backend integration
-- cBioPortal integration is mock-only
-- Single user session (no multi-user support)
-
-## Future Enhancements
-
-- [ ] Real backend API integration
-- [ ] Database persistence with PostgreSQL/MongoDB
-- [ ] User authentication and multi-user curation
-- [ ] Real cBioPortal integration
-- [ ] GDC API integration
-- [ ] Custom ontology upload
-- [ ] Batch processing/scheduling
-- [ ] Advanced analytics and reporting
-- [ ] Audit logging for curation history
-- [ ] Team collaboration features
-- [ ] Mobile app version
-
-
+GitHub: [jayavarsan-r](https://github.com/jayavarsan-r)  
+LinkedIn: [jayavarsan](https://www.linkedin.com/in/jayavarsan)
